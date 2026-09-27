@@ -1,0 +1,40 @@
+package com.somdeb.razorpay.merchant.entity;
+
+import com.somdeb.razorpay.common.enums.Environment;
+import jakarta.persistence.*;
+import lombok.*;
+
+import java.time.LocalDateTime;
+import java.util.UUID;
+
+@Entity
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class ApiKey {
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private UUID id;
+    @JoinColumn(name="merchant_id",nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    private Merchant merchant;
+    @Column(nullable = false,length = 500)
+    private String KeySecretHash;
+    @Column(length = 500)
+    private String previousKeySecretHash;
+    @Column(nullable = false,length = 50,unique = true)
+    private String keyId;
+    @Column(nullable = false,length = 10)
+    @Enumerated(EnumType.STRING)
+    private Environment environment;
+    @Column(nullable = false)
+    @Builder.Default
+    private boolean enabled=true;
+    private LocalDateTime lastUsedAt;
+    private LocalDateTime rotatedAt;
+    private LocalDateTime gracePeriodExpiresAt;
+
+
+}

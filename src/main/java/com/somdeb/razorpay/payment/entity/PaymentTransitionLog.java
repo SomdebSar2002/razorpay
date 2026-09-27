@@ -1,0 +1,38 @@
+package com.somdeb.razorpay.payment.entity;
+
+import com.somdeb.razorpay.common.enums.PaymentActor;
+import com.somdeb.razorpay.common.enums.PaymentEventType;
+import jakarta.persistence.*;
+import lombok.*;
+
+import java.time.LocalDateTime;
+import java.util.UUID;
+
+@Entity
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class PaymentTransitionLog {
+    @Id
+    @GeneratedValue(strategy = jakarta.persistence.GenerationType.UUID)
+    private UUID id;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "payment_id", nullable = false)
+    private Payment payment;
+    @Column(nullable = false, length = 50)
+    private String fromStatus;
+    @Column(nullable = false, length = 50)
+    private String toStatus;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private PaymentEventType eventType;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false,length=20)
+    private PaymentActor paymentActor;
+    @Column(nullable = false, length = 500)
+    private String reason;
+    @Column(nullable = false)
+    private LocalDateTime occurredAt;
+}
