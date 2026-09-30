@@ -21,7 +21,7 @@ public class ApiKey {
     @ManyToOne(fetch = FetchType.LAZY)
     private Merchant merchant;
     @Column(nullable = false,length = 500)
-    private String KeySecretHash;
+    private String keySecretHash;
     @Column(length = 500)
     private String previousKeySecretHash;
     @Column(nullable = false,length = 50,unique = true)

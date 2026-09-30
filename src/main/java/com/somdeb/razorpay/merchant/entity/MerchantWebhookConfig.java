@@ -25,6 +25,7 @@ public class MerchantWebhookConfig {
     private String webhookSecretHash;
     @Column(nullable = false)
     private boolean enabled=false;
+    //here event types can be of multiple types like payment.captured, payment.failed, order.paid etc. So we can store it as a comma separated string or as a JSON array. For simplicity, we will store it as a comma separated string.
     @Column(length = 255)
     private String eventType;
 }
