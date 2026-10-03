@@ -1,5 +1,6 @@
 package com.somdeb.razorpay.payment.entity;
 
+import com.somdeb.razorpay.common.entity.BaseEntity;
 import com.somdeb.razorpay.common.enums.PaymentActor;
 import com.somdeb.razorpay.common.enums.PaymentEventType;
 import jakarta.persistence.*;
@@ -14,7 +15,7 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class PaymentTransitionLog {
+public class PaymentTransitionLog extends BaseEntity {
     @Id
     @GeneratedValue(strategy = jakarta.persistence.GenerationType.UUID)
     private UUID id;

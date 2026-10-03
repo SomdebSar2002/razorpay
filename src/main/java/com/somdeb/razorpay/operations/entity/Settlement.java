@@ -1,5 +1,6 @@
 package com.somdeb.razorpay.operations.entity;
 
+import com.somdeb.razorpay.common.entity.BaseEntity;
 import com.somdeb.razorpay.common.entity.Money;
 import com.somdeb.razorpay.common.enums.SettlementStatus;
 import jakarta.persistence.*;
@@ -14,7 +15,7 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class Settlement {
+public class Settlement extends BaseEntity {
     @Id
     @GeneratedValue(strategy = jakarta.persistence.GenerationType.UUID)
     private UUID id;

@@ -1,5 +1,6 @@
 package com.somdeb.razorpay.operations.entity;
 
+import com.somdeb.razorpay.common.entity.BaseEntity;
 import com.somdeb.razorpay.common.enums.WebhookEventStatus;
 import jakarta.persistence.*;
 import lombok.*;
@@ -13,7 +14,7 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class WebhookEvent {
+public class WebhookEvent extends BaseEntity {
     @Id
     @GeneratedValue(strategy=jakarta.persistence.GenerationType.UUID)
     private UUID id;

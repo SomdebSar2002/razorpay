@@ -2,8 +2,7 @@ package com.somdeb.razorpay.common.enums;
 
 public enum OrderStatus {
     CREATED,
+    ATTEMPTED,
     PAID,
-    FAILED,
-    REFUNDED,
-    PARTIALLY_REFUNDED
+    CANCELLED
 }

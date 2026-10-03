@@ -36,4 +36,5 @@ public class ApiKeyController {
         apiKeyService.disableApiKey(merchantId, apiKeyId);
         return ResponseEntity.noContent().build();
     }
+
 }
