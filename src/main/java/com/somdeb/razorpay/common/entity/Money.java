@@ -1,12 +1,13 @@
 package com.somdeb.razorpay.common.entity;
 
 import jakarta.persistence.Embeddable;
-import lombok.Getter;
-import lombok.Setter;
+import lombok.*;
 
 @Embeddable
 @Getter
 @Setter
+@NoArgsConstructor
+@EqualsAndHashCode
 public class Money {
     private Long amount;
     private String currency;

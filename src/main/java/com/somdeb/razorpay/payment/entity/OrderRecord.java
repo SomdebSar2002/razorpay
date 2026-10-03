@@ -30,6 +30,7 @@ public class OrderRecord {
     private String receipt;
     @Enumerated(EnumType.STRING)
     @Column(nullable = false,length = 20)
+    @Builder.Default
     private OrderStatus orderStatus=OrderStatus.CREATED;
     @Column(nullable = false)
     @Builder.Default
@@ -38,5 +39,5 @@ public class OrderRecord {
     @Column(columnDefinition = "jsonb")
     private Map<String,Object> notes;
     @Column(name="expires_at",nullable = false)
-    private LocalDateTime expiresAt;
+    private LocalDateTime gracePeriodExpiresAt;
 }
