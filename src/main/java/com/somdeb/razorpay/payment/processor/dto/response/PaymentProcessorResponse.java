@@ -1,0 +1,8 @@
+
+package com.somdeb.razorpay.payment.processor.dto.response;
+
+public sealed interface PaymentProcessorResponse permits PaymentProcessorResponse.Pending, PaymentProcessorResponse.Success, PaymentProcessorResponse.Failure {
+    record Pending(String processorReference) implements PaymentProcessorResponse {}
+    record Success(String bankReference) implements PaymentProcessorResponse {}
+    record Failure(String errorCode, String errorDescription) implements PaymentProcessorResponse {}
+}

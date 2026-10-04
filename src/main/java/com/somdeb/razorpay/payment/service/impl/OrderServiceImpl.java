@@ -46,7 +46,7 @@ public class OrderServiceImpl implements OrderService {
                 .merchantId(merchantId)
                 .amount(request.amount())
                 .receipt(request.receipt())
-                .gracePeriodExpiresAt(request.gracePeriod() != null ? request.gracePeriod() : LocalDateTime.now().plusMinutes(defaultOrderExpiryTime))
+                .expiresAt(request.gracePeriod() != null ? request.gracePeriod() : LocalDateTime.now().plusMinutes(defaultOrderExpiryTime))
                 .build();
         order = orderRepository.save(order);
         return OrderResponse.builder()
@@ -57,7 +57,7 @@ public class OrderServiceImpl implements OrderService {
                 .notes(order.getNotes())
                 .status(OrderStatus.CREATED)
                 .createdAt(null)
-                .expiresAt(order.getGracePeriodExpiresAt())
+                .expiresAt(order.getExpiresAt())
                 .build();
     }
 

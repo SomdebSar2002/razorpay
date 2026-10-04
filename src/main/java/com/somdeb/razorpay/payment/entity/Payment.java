@@ -25,31 +25,46 @@ import java.util.UUID;
 @Builder
 public class Payment extends BaseEntity {
     @Id
-    @GeneratedValue(strategy = jakarta.persistence.GenerationType.UUID)
+    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
-    @Column(name="merchant_id",nullable = false)
-    private UUID merchantId;
-    @JoinColumn(name="order_id",nullable = false)
+
     @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "order_id", nullable = false)
     private OrderRecord order;
-    @Column(name="amount",nullable = false)
+
+    @Column(nullable = false)
+    private UUID merchantId;
+
+    @Embedded
     private Money amount;
-    @Column(nullable = false)
+
+    @Column(nullable = false,length = 100)
     private String idempotencyKey;
+
     @Enumerated(EnumType.STRING)
-    @Column(name="payment_status",nullable = false)
-    private PaymentStatus paymentStatus;
+    private PaymentStatus status;
+
     @Enumerated(EnumType.STRING)
-    @Column(name="method",nullable = false)
     private PaymentMethod method;
-    @JdbcTypeCode(SqlTypes.JSON)
-    @Column(columnDefinition = "json")
-    private Map<String, Object> paymentDetails;
-    @Column(nullable = false)
+
+    @Column(length = 100)
     private String bankReference;
+
+    @Column(length = 100)
+    private String processorReference;
+
+    @Column(length = 100)
     private String errorCode;
-    private String errorMessage;
-    private LocalDateTime refundAt;
+
+    @Column(length = 100)
+    private String errorDescription;
+
+    private LocalDateTime authorizedAt;
     private LocalDateTime capturedAt;
+    private LocalDateTime failedAt;
+    private LocalDateTime refundedAt;
+    @JdbcTypeCode((SqlTypes.JSON))
+    @Column(columnDefinition = "json")
+    private Map<String,Object> methodDetails;
     private LocalDateTime settledAt;
 }
