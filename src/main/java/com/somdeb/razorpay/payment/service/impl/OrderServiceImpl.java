@@ -12,6 +12,7 @@ import com.somdeb.razorpay.payment.entity.Payment;
 import com.somdeb.razorpay.payment.mapper.OrderMapper;
 import com.somdeb.razorpay.payment.mapper.PaymentMapper;
 import com.somdeb.razorpay.payment.repository.OrderRepository;
+import com.somdeb.razorpay.payment.repository.PaymentRepository;
 import com.somdeb.razorpay.payment.service.OrderService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,6 +30,7 @@ import java.util.UUID;
 @Transactional(readOnly = true)
 public class OrderServiceImpl implements OrderService {
     private final OrderRepository orderRepository;
+    private final PaymentRepository paymentRepository;
     private final OrderMapper orderMapper;
     private final PaymentMapper paymentMapper;
     @Value("${razorpay.order.default-order-expiry-time:30}")
@@ -69,7 +71,7 @@ public class OrderServiceImpl implements OrderService {
     @Transactional
     public OrderResponse cancel(UUID merchantId, UUID orderId) {
         OrderRecord order = orderRepository.findByIdAndMerchantId(orderId, merchantId).orElseThrow(() -> new ResourceNotFoundException("Order", orderId));
-        if(order.getOrderStatus()== OrderStatus.CANCELLED||order.getOrderStatus()== OrderStatus.PAID)
+        if(order.getOrderStatus()== OrderStatus.CANCELLED||order.getOrderStatus()== OrderStatus.CREATED)
         {
             throw new BusinessLogicViolationException("ORDER_CANNOT_BE_CANCELLED","Cannot Cancel Order " + orderId + " is already " + order.getOrderStatus().toString());
         }
@@ -81,7 +83,7 @@ public class OrderServiceImpl implements OrderService {
     @Override
     public List<PaymentResponse> listPayments(UUID merchantId, UUID orderId) {
         OrderRecord order = orderRepository.findByIdAndMerchantId(orderId, merchantId).orElseThrow(() -> new ResourceNotFoundException("Order", orderId));
-        List<Payment> payments = orderRepository.findByOrder_Id(order);
+        List<Payment> payments = paymentRepository.findByOrder_Id(order);
         return paymentMapper.toPaymentResponseList(payments);
     }
 

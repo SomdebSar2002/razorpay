@@ -12,7 +12,7 @@ import java.util.UUID;
 @Entity
 @Getter
 @Table(name = "merchant",indexes = {
-        @jakarta.persistence.Index(name = "idx_merchant_status", columnList = "status")
+        @Index(name = "idx_merchant_status", columnList = "status"),
 })
 @Setter
 @NoArgsConstructor

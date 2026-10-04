@@ -9,6 +9,9 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Entity
+@Table(name = "api_key", indexes = {
+        @Index(name = "idx_api_key_key_merchant_environment", columnList = "merchant_id, environment,enabled")
+})
 @Getter
 @Setter
 @NoArgsConstructor

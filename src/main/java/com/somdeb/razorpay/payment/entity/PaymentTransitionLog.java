@@ -14,6 +14,10 @@ import java.util.UUID;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
+@Table(name="payment_transition_log",indexes = {
+        @Index(name="idx_payment_transition_log_payment_id",columnList = "payment_id"),
+
+})
 @Builder
 public class PaymentTransitionLog extends BaseEntity {
     @Id

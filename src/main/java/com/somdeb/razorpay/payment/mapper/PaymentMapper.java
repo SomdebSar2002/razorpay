@@ -7,8 +7,9 @@ import org.mapstruct.Mapping;
 
 import java.util.List;
 
-@Mapper
+@Mapper(componentModel = "spring")
 public interface PaymentMapper {
+    @Mapping(target = "orderId", source = "order.id")
     PaymentResponse toPaymentResponse(Payment payment);
     @Mapping(target = "orderId", source = "order.id")
     List<PaymentResponse> toPaymentResponseList(List<Payment> payments);

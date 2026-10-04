@@ -16,6 +16,10 @@ import java.util.UUID;
 @Entity
 @Getter
 @Setter
+@Table(name="payment",indexes = {
+        @Index(name="idx_payment_id_order_id", columnList = "order_id"),
+        @Index(name="idx_payment_merchant_id", columnList = "merchant_id")
+})
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder

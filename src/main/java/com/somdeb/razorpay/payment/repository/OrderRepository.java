@@ -13,5 +13,5 @@ public interface OrderRepository extends JpaRepository<OrderRecord, UUID> {
 
     Optional<OrderRecord> findByIdAndMerchantId(UUID orderId, UUID merchantId);
 
-    List<Payment> findByOrder_Id(OrderRecord order);
+
 }
