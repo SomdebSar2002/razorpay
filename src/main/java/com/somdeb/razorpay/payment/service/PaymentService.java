@@ -8,4 +8,6 @@ import java.util.UUID;
 
 public interface PaymentService {
     PaymentResponse initiatePayment(UUID merchantId, @Valid InitiatePaymentRequest request);
+
+    PaymentResponse capture(UUID merchantId, String paymentId);
 }

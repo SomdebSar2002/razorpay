@@ -14,7 +14,7 @@ import java.util.Map;
 public class PaymentProcessorRouter {
     private final Map<PaymentMethod, PaymentProcessor> paymentProcessors;
 
-    public PaymentProcessorResponse getPaymentProcessor(PaymentProcessorRequest request) {
+    public PaymentProcessorResponse charge(PaymentProcessorRequest request) {
         PaymentMethod paymentMethod = request.method();
          PaymentProcessor paymentProcessor = paymentProcessors.get(paymentMethod);
         if(paymentProcessor == null) {

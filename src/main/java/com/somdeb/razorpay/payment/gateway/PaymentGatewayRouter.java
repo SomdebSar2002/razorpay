@@ -21,4 +21,13 @@ public class PaymentGatewayRouter {
         }
         return paymentAdapter.initiate(paymentRequest);
     }
+
+
+    public PaymentResult capture(PaymentMethod method, String paymentId) {
+        PaymentAdapter paymentAdapter = paymentAdapters.get(method);
+        if(paymentAdapter == null) {
+            throw new IllegalArgumentException("No payment adapter found for method: " + method);
+        }
+        return paymentAdapter.capture(paymentId);
+    }
 }

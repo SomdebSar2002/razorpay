@@ -15,5 +15,25 @@ public record PaymentProcessorRequest (
         String expiry,
         Map<String,Object> methodDetails
 ){
+     public static PaymentProcessorRequest card(
+            UUID processingId,
+            UUID paymentId,
+            PaymentMethod method,
+            Money amount,
+            String pan,
+            String expiry,
+            Map<String,Object> methodDetails)
+    {
+        return new PaymentProcessorRequest(processingId, paymentId, PaymentMethod.CARD, amount, pan, expiry, methodDetails);
+    }
+    public static PaymentProcessorRequest nonCard(
+            UUID processingId,
+            UUID paymentId,
+            PaymentMethod method,
+            Money amount,
+            Map<String,Object> methodDetails)
+    {
+        return new PaymentProcessorRequest(processingId, paymentId, method, amount, null, null, methodDetails);
+    }
 
 }

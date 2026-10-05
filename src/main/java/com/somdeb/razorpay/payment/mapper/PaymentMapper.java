@@ -13,4 +13,5 @@ public interface PaymentMapper {
     PaymentResponse toPaymentResponse(Payment payment);
     @Mapping(target = "orderId", source = "order.id")
     List<PaymentResponse> toPaymentResponseList(List<Payment> payments);
+
 }

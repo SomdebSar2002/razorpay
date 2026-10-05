@@ -3,6 +3,7 @@ package com.somdeb.razorpay.payment.entity;
 import com.somdeb.razorpay.common.entity.BaseEntity;
 import com.somdeb.razorpay.common.enums.PaymentActor;
 import com.somdeb.razorpay.common.enums.PaymentEventType;
+import com.somdeb.razorpay.common.enums.PaymentStatus;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -27,12 +28,12 @@ public class PaymentTransitionLog extends BaseEntity {
     @JoinColumn(name = "payment_id", nullable = false)
     private Payment payment;
     @Column(nullable = false, length = 50)
-    private String fromStatus;
+    private PaymentStatus fromStatus;
     @Column(nullable = false, length = 50)
-    private String toStatus;
+    private PaymentStatus toStatus;
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
-    private PaymentEventType eventType;
+    private PaymentEventType event;
     @Enumerated(EnumType.STRING)
     @Column(nullable = false,length=20)
     private PaymentActor paymentActor;

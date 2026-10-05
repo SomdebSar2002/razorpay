@@ -1,6 +1,7 @@
 package com.somdeb.razorpay.payment.service.impl;
 
 import com.somdeb.razorpay.common.enums.OrderStatus;
+import com.somdeb.razorpay.common.enums.PaymentEventType;
 import com.somdeb.razorpay.common.enums.PaymentStatus;
 import com.somdeb.razorpay.common.exception.BusinessLogicViolationException;
 import com.somdeb.razorpay.common.exception.ResourceNotFoundException;
@@ -11,14 +12,17 @@ import com.somdeb.razorpay.payment.entity.Payment;
 import com.somdeb.razorpay.payment.gateway.PaymentGatewayRouter;
 import com.somdeb.razorpay.payment.gateway.dto.request.PaymentRequest;
 import com.somdeb.razorpay.payment.gateway.dto.response.PaymentResult;
+import com.somdeb.razorpay.payment.mapper.PaymentMapper;
 import com.somdeb.razorpay.payment.repository.OrderRepository;
 import com.somdeb.razorpay.payment.repository.PaymentRepository;
 import com.somdeb.razorpay.payment.service.PaymentService;
+import com.somdeb.razorpay.payment.statemachine.PaymentTransitionService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Service
@@ -28,6 +32,8 @@ public class PaymentServiceImpl implements PaymentService {
     private final PaymentRepository paymentRepository;
     private final OrderRepository orderRepository;
     private final PaymentGatewayRouter paymentGatewayRouter;
+    private final PaymentMapper paymentMapper;
+    private final PaymentTransitionService paymentTransitionService;
     @Override
     @Transactional
     public PaymentResponse initiatePayment(UUID merchantId, InitiatePaymentRequest request) {
@@ -63,6 +69,29 @@ public class PaymentServiceImpl implements PaymentService {
         }
         orderRepository.save(orderRecord);
 
-        return null;
+        return paymentMapper.toPaymentResponse(payment);
     }
+
+    @Override
+    @Transactional
+    public PaymentResponse capture(UUID merchantId, String paymentId) {
+        Payment payment = paymentRepository.findByIdAndMerchantId(paymentId, merchantId).orElseThrow(() -> new ResourceNotFoundException("Payment", paymentId));
+        paymentTransitionService.transition(payment, PaymentEventType.CAPTURE_REQUEST);
+        PaymentResult paymentResult = paymentGatewayRouter.capture(payment.getMethod(), paymentId);
+        if(paymentResult instanceof PaymentResult.Success success) {
+            payment.setCapturedAt(LocalDateTime.now());
+            paymentTransitionService.transition(payment, PaymentEventType.CAPTURE_SUCCESS);
+            log.info("Captured payment successfully for paymentId: {}", paymentId);
+        }
+        else if(paymentResult instanceof PaymentResult.Failure failure) {
+            paymentTransitionService.transition(payment, PaymentEventType.CAPTURE_FAIL);
+            payment.setErrorCode(failure.errorCode());
+            payment.setErrorDescription(failure.errorDescription());
+            log.info("Payment capture failed for paymentId: {} with errorCode: {} and errorDescription: {}", paymentId, failure.errorCode(), failure.errorDescription());
+        }
+        paymentRepository.save(payment);
+        return paymentMapper.toPaymentResponse(payment);
+
+    }
+
 }
