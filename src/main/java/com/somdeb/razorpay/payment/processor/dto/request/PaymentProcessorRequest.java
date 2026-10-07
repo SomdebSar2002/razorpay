@@ -16,7 +16,6 @@ public record PaymentProcessorRequest (
         Map<String,Object> methodDetails
 ){
      public static PaymentProcessorRequest card(
-            UUID processingId,
             UUID paymentId,
             PaymentMethod method,
             Money amount,
@@ -24,7 +23,7 @@ public record PaymentProcessorRequest (
             String expiry,
             Map<String,Object> methodDetails)
     {
-        return new PaymentProcessorRequest(processingId, paymentId, PaymentMethod.CARD, amount, pan, expiry, methodDetails);
+        return new PaymentProcessorRequest(UUID.randomUUID(), paymentId, PaymentMethod.CARD, amount, pan, expiry, methodDetails);
     }
     public static PaymentProcessorRequest nonCard(
             UUID processingId,

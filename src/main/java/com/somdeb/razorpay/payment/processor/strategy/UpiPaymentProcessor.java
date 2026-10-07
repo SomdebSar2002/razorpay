@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 
 import static java.util.UUID.randomUUID;
 
-
+@Component
 public class UpiPaymentProcessor implements PaymentProcessor {
     @Override
     public PaymentProcessorResponse charge(PaymentProcessorRequest request) {
