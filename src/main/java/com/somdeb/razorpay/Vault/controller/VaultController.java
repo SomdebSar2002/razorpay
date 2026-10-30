@@ -15,7 +15,7 @@ import java.util.UUID;
 @RequestMapping("/v1/vault")
 @RequiredArgsConstructor
 public class VaultController {
-    private final UUID merchantId = UUID.fromString("03cc49f8-6f4e-4918-9385-ab79ead543de");
+    private final UUID merchantId = UUID.fromString("aca11547-d67b-4492-953a-e05d89135f9d");
     private  final VaultService vaultService;
     @PostMapping("/tokenize")
     public ResponseEntity<TokenizeResponse> tokenize(@RequestBody @Valid TokenizeRequest tokenizeRequest) {

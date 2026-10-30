@@ -29,6 +29,7 @@ public class PaymentTransitionService {
                 .toStatus(newStatus)
                 .event(event)
                 .build();
+        payment.setStatus(newStatus);
         paymentTransitionLogRepository.save(transitionLog);
         return newStatus;
     }

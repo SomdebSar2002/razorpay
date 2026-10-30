@@ -1,6 +1,8 @@
 package com.somdeb.razorpay.merchant.controller;
 
+import com.somdeb.razorpay.merchant.dto.request.LoginRequest;
 import com.somdeb.razorpay.merchant.dto.request.MerchantRequest;
+import com.somdeb.razorpay.merchant.dto.response.LoginResponse;
 import com.somdeb.razorpay.merchant.dto.response.MerchantResponse;
 import com.somdeb.razorpay.merchant.service.AuthService;
 import lombok.RequiredArgsConstructor;
@@ -19,5 +21,9 @@ public class AuthController {
     @PostMapping("/signup")
     public ResponseEntity<MerchantResponse> signup(@RequestBody MerchantRequest request) {
         return ResponseEntity.ok(authService.signup(request));
+    }
+    @PostMapping("/login")
+    public ResponseEntity<LoginResponse> login(@RequestBody LoginRequest request) {
+        return ResponseEntity.ok(authService.login(request));
     }
 }

@@ -1,8 +1,10 @@
 package com.somdeb.razorpay.merchant.controller;
 
 import com.somdeb.razorpay.merchant.dto.request.ApiKeyRequest;
+import com.somdeb.razorpay.merchant.dto.response.ApiKeyCreateResponse;
 import com.somdeb.razorpay.merchant.dto.response.ApiKeyResponse;
 import com.somdeb.razorpay.merchant.entity.ApiKey;
+import com.somdeb.razorpay.merchant.security.MerchantContext;
 import com.somdeb.razorpay.merchant.service.ApiKeyService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -15,25 +17,26 @@ import java.util.List;
 import java.util.UUID;
 
 @Controller
-@RequestMapping("/v1/merchants/{merchantId}/api-keys")
+@RequestMapping("/v1/merchants/api-keys")
 @RequiredArgsConstructor
 public class ApiKeyController {
   private final ApiKeyService apiKeyService;
+  private final MerchantContext merchantContext;
   @PostMapping("/generate")
-    public ResponseEntity<ApiKeyResponse> generateApiKey(@PathVariable UUID merchantId, @RequestBody @Valid ApiKeyRequest apiKey) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(apiKeyService.generateApiKey(merchantId, apiKey));
+    public ResponseEntity<ApiKeyCreateResponse> generateApiKey(@RequestBody @Valid ApiKeyRequest apiKey) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(apiKeyService.generateApiKey(merchantContext.getMerchantId(), apiKey));
     }
     @GetMapping()
-    public ResponseEntity<List<ApiKeyResponse>> getApiKeys(@PathVariable UUID merchantId) {
-        return ResponseEntity.ok(apiKeyService.getApiKeys(merchantId));
+    public ResponseEntity<List<ApiKeyResponse>> getApiKeys() {
+        return ResponseEntity.ok(apiKeyService.getApiKeys(merchantContext.getMerchantId()));
     }
     @PostMapping("/{apiKeyId}/rotate")
-    public ResponseEntity<ApiKeyResponse> rotateApiKey(@PathVariable UUID merchantId, @PathVariable UUID apiKeyId) {
-        return ResponseEntity.ok(apiKeyService.rotateApiKey(merchantId, apiKeyId));
+    public ResponseEntity<ApiKeyCreateResponse> rotateApiKey(@PathVariable UUID apiKeyId) {
+        return ResponseEntity.ok(apiKeyService.rotateApiKey(merchantContext.getMerchantId(), apiKeyId));
     }
     @DeleteMapping("/{apiKeyId}")
-    public ResponseEntity<Void> disableApiKey(@PathVariable UUID merchantId, @PathVariable UUID apiKeyId) {
-        apiKeyService.disableApiKey(merchantId, apiKeyId);
+    public ResponseEntity<Void> disableApiKey(@PathVariable UUID apiKeyId) {
+        apiKeyService.disableApiKey(merchantContext.getMerchantId(), apiKeyId);
         return ResponseEntity.noContent().build();
     }
 
