@@ -49,6 +49,7 @@ public class PaymentServiceImpl implements PaymentService {
                 .merchantId(merchantId)
                 .order(orderRecord)
                 .status(PaymentStatus.CREATED)
+                .idempotencyKey(UUID.randomUUID().toString())
                 .method(request.methods())
                 .methodDetails(request.methodDetails())
                 .build();
@@ -76,15 +77,16 @@ public class PaymentServiceImpl implements PaymentService {
     @Transactional
     public PaymentResponse capture(UUID merchantId, String paymentId) {
         Payment payment = paymentRepository.findByIdAndMerchantId(paymentId, merchantId).orElseThrow(() -> new ResourceNotFoundException("Payment", paymentId));
-        paymentTransitionService.transition(payment, PaymentEventType.CAPTURE_REQUEST);
+        paymentTransitionService.transition(payment, PaymentEventType.AUTHORIZE_ATTEMPT);
         PaymentResult paymentResult = paymentGatewayRouter.capture(payment.getMethod(), paymentId);
+
         if(paymentResult instanceof PaymentResult.Success success) {
             payment.setCapturedAt(LocalDateTime.now());
-            paymentTransitionService.transition(payment, PaymentEventType.CAPTURE_SUCCESS);
+            paymentTransitionService.transition(payment, PaymentEventType.AUTHORIZE_SUCCESS);
             log.info("Captured payment successfully for paymentId: {}", paymentId);
         }
         else if(paymentResult instanceof PaymentResult.Failure failure) {
-            paymentTransitionService.transition(payment, PaymentEventType.CAPTURE_FAIL);
+            paymentTransitionService.transition(payment, PaymentEventType.AUTHORIZE_FAIL);
             payment.setErrorCode(failure.errorCode());
             payment.setErrorDescription(failure.errorDescription());
             log.info("Payment capture failed for paymentId: {} with errorCode: {} and errorDescription: {}", paymentId, failure.errorCode(), failure.errorDescription());
@@ -92,6 +94,47 @@ public class PaymentServiceImpl implements PaymentService {
         paymentRepository.save(payment);
         return paymentMapper.toPaymentResponse(payment);
 
+    }
+
+    @Override
+    @Transactional
+    public void resolveAuthorization(UUID paymentId, boolean approved, String bankRef, String errorCode, String errorDescription) {
+        Payment payment = paymentRepository.findById(paymentId).orElseThrow(() -> new ResourceNotFoundException("Payment", paymentId));
+        if(payment.getStatus() != PaymentStatus.AUTHORIZING)
+        {
+            throw new BusinessLogicViolationException("PAYMENT_NOT_AUTHORIZING", "Payment is not in authorizing state");
+        }
+        OrderRecord orderRecord = payment.getOrder();
+        if(approved)
+        {
+            paymentTransitionService.transition(payment, PaymentEventType.AUTHORIZE_SUCCESS);
+            payment.setBankReference(bankRef);
+            payment.setAuthorizedAt(LocalDateTime.now());
+            paymentTransitionService.transition(payment, PaymentEventType.CAPTURE_REQUEST);
+            PaymentResult paymentResult = paymentGatewayRouter.capture(payment.getMethod(), paymentId.toString());
+            if(paymentResult instanceof PaymentResult.Success success) {
+                payment.setCapturedAt(LocalDateTime.now());
+                paymentTransitionService.transition(payment, PaymentEventType.CAPTURE_SUCCESS);
+                log.info("Captured payment successfully for paymentId: {}", paymentId);
+                orderRecord.setOrderStatus(OrderStatus.PAID);
+            }
+            else if(paymentResult instanceof PaymentResult.Failure failure) {
+                paymentTransitionService.transition(payment, PaymentEventType.CAPTURE_FAIL);
+                payment.setErrorCode(failure.errorCode());
+                payment.setErrorDescription(failure.errorDescription());
+                log.info("Payment capture failed for paymentId: {} with errorCode: {} and errorDescription: {}", paymentId, failure.errorCode(), failure.errorDescription());
+            }
+
+        }
+        else
+        {
+            paymentTransitionService.transition(payment, PaymentEventType.AUTHORIZE_FAIL);
+            payment.setErrorCode(errorCode);
+            payment.setErrorDescription(errorDescription);
+            log.info("Payment authorization failed for paymentId: {} with errorCode: {} and errorDescription: {}", paymentId, errorCode, errorDescription);
+        }
+        paymentRepository.save(payment);
+        orderRepository.save(orderRecord);
     }
 
 }

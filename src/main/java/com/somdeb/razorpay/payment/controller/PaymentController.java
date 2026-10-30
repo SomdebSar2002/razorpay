@@ -17,7 +17,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class PaymentController {
     private final PaymentService paymentService;
-    private final UUID merchantId = UUID.fromString("03cc49f8-6f4e-4918-9385-ab79ead543de"); //TODO: Set the merchantId from the authenticated merchant context
+    private final UUID merchantId = UUID.fromString("aca11547-d67b-4492-953a-e05d89135f9d"); //TODO: Set the merchantId from the authenticated merchant context
 
     @PostMapping("/initiate")
     public ResponseEntity<PaymentResponse> initiatePayment(@Valid @RequestBody InitiatePaymentRequest request){

@@ -37,7 +37,6 @@ public class VaultServiceImpl implements VaultService {
     private final VaultCardRepository vaultCardRepository;
     private final BytesEncryptor dekEncryptor;
     private final CardTokenRepository cardTokenRepository;
-    private final RandomizerUtil randomizerUtil;
     private final PaymentProcessorRouter paymentProcessorRouter;
     @Override
     @Transactional
@@ -55,7 +54,7 @@ public class VaultServiceImpl implements VaultService {
                 .bin(bin)
                 .brand(cardBrand)
                 .build());
-        String token = "token_" + randomizerUtil.randombase64(16);
+        String token = "token_" + RandomizerUtil.randombase64(16);
         cardTokenRepository.save(com.somdeb.razorpay.Vault.entity.CardToken.builder()
                 .token(token)
                 .vaultCard(vaultCard)
