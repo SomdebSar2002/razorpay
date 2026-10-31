@@ -6,8 +6,7 @@ import org.springframework.data.jpa.repository.config.EnableJpaAuditing;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
 @SpringBootApplication
-@EnableJpaAuditing(auditorAwareRef = "auditorAwareImpl")
-@EnableScheduling
+@EnableJpaAuditing
 public class RazorpayApplication {
 
 	public static void main(String[] args) {

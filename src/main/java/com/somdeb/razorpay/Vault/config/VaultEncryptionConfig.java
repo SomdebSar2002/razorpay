@@ -13,7 +13,7 @@ import java.util.Base64;
 @Configuration
 public class VaultEncryptionConfig {
 
-    @Value("${vault.master-key}")
+    @Value("${vault.dek}:weoioednwe23320390ejij23")
     private String masterKey;
     public static BytesEncryptor panEncryptor(byte[] dek)
     {
