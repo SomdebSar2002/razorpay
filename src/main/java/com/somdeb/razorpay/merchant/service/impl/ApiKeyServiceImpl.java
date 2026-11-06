@@ -2,6 +2,7 @@ package com.somdeb.razorpay.merchant.service.impl;
 
 import com.somdeb.razorpay.common.exception.ResourceNotFoundException;
 import com.somdeb.razorpay.common.util.RandomizerUtil;
+import com.somdeb.razorpay.merchant.cache.ApiKeyCache;
 import com.somdeb.razorpay.merchant.dto.request.ApiKeyRequest;
 import com.somdeb.razorpay.merchant.dto.response.ApiKeyCreateResponse;
 import com.somdeb.razorpay.merchant.dto.response.ApiKeyResponse;
@@ -30,6 +31,7 @@ public class ApiKeyServiceImpl implements ApiKeyService {
     private final MerchantRepository merchantRepository;
     private final ApiMapper apiKeyMapper;
     private BCryptPasswordEncoder BCRYPT = new BCryptPasswordEncoder();
+    private final ApiKeyCache apiKeyCache;
     @Override
     @Transactional
     public ApiKeyCreateResponse generateApiKey(UUID merchantId, ApiKeyRequest apiKey) {
@@ -72,8 +74,11 @@ public class ApiKeyServiceImpl implements ApiKeyService {
         apiKey.setRotatedAt(java.time.LocalDateTime.now());
         apiKey.setGracePeriodExpiresAt(java.time.LocalDateTime.now().plusHours(24)); // Set grace period to 24 hours
         apiKeyRepository.save(apiKey);
+
+        apiKeyCache.evict(apiKey.getKeyId());
         return new ApiKeyCreateResponse(apiKey.getId(), apiKey.getKeyId(),
                 newKeySecret, apiKey.getEnvironment());
+
     }
 
     @Override
@@ -82,6 +87,7 @@ public class ApiKeyServiceImpl implements ApiKeyService {
             ApiKey apiKey = apiKeyRepository.findByIdAndMerchant_Id(apiKeyId, merchantId).orElseThrow(() -> new ResourceNotFoundException("ApiKey", apiKeyId));
             apiKey.setEnabled(false);
             apiKeyRepository.save(apiKey);
+            apiKeyCache.evict(apiKey.getKeyId());
     }
 
 

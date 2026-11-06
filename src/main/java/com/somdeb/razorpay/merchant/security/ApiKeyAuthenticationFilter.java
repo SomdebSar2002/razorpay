@@ -1,5 +1,10 @@
 package com.somdeb.razorpay.merchant.security;
 
+import com.somdeb.razorpay.common.exception.TooManyRequestsException;
+import com.somdeb.razorpay.common.ratelimit.RateLimitResult;
+import com.somdeb.razorpay.common.ratelimit.RateLimiter;
+import com.somdeb.razorpay.merchant.cache.ApiCacheEntry;
+import com.somdeb.razorpay.merchant.cache.ApiKeyCache;
 import com.somdeb.razorpay.merchant.entity.ApiKey;
 import com.somdeb.razorpay.merchant.repository.ApiKeyRepository;
 import jakarta.servlet.FilterChain;
@@ -9,6 +14,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.coyote.BadRequestException;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -25,6 +31,8 @@ import java.util.Base64;
 import java.util.Date;
 import java.util.List;
 
+
+
 @Component
 @Slf4j
 @RequiredArgsConstructor
@@ -36,6 +44,11 @@ public class ApiKeyAuthenticationFilter extends OncePerRequestFilter {
     private final MerchantContext merchantContext;
     private final HandlerExceptionResolver handlerExceptionResolver;
     private BCryptPasswordEncoder BCRYPT = new BCryptPasswordEncoder();
+    private final ApiKeyCache apiKeyCache;
+    private final RateLimiter rateLimiter;
+
+    @Value("${app.rate-limit.use-case.api-key.requests-per-minute:60}")
+    private Integer requestPerminute;
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
         log.info("ApiKeyAuthenticationFilter: Request URI: {}", request.getRequestURI());
@@ -54,18 +67,23 @@ public class ApiKeyAuthenticationFilter extends OncePerRequestFilter {
             String keyId = apiKeyAndSecret[0];
             String rawSecret = apiKeyAndSecret[1];
 
-            ApiKey apiKey = apiKeyRepository.getApiKeyByKeyId(keyId).orElseThrow(() -> new BadRequestException("Invalid API key"));
-            if (!apiKey.isEnabled() || !isValidApiKey(apiKey, rawSecret)) {
+            ApiCacheEntry apiKeyEntry = apiKeyCache.get(keyId).orElseGet(()-> loadAndCache(keyId));
+            if(apiKeyEntry == null||!apiKeyEntry.enabled()||!isValidApiKey(apiKeyEntry, rawSecret)) {
                 throw new BadRequestException("Invalid API key or secret");
             }
-
+            RateLimitResult rateLimitResult = rateLimiter.check(keyId, requestPerminute, 60);
+            if (!rateLimitResult.isAllowed()) {
+                throw new TooManyRequestsException("Rate limit exceeded. Please try again later.", rateLimitResult.retryAfterSeconds(), rateLimitResult.remainingRequests());
+            }
+            response.setHeader("X-RateLimit-Remaining", String.valueOf(rateLimitResult.remainingRequests()));
+            response.setHeader("X-RateLimit-Limit", String.valueOf(requestPerminute));
             // If the API key is valid, you can set the authentication in the security context
             var authentication = new UsernamePasswordAuthenticationToken(keyId, null,
                     List.of(new SimpleGrantedAuthority("API_KEY_ROLE")));
             // Basic key_dlklk:secret_kjekjk3j
             SecurityContextHolder.getContext().setAuthentication(authentication);
-            merchantContext.setMerchantId(apiKey.getMerchant().getId());
-            merchantContext.setKeyId(apiKey.getKeyId());
+            merchantContext.setMerchantId(apiKeyEntry.merchantId());
+            merchantContext.setKeyId(apiKeyEntry.keyId());
             filterChain.doFilter(request, response);
         }
         catch (Exception e) {
@@ -73,16 +91,31 @@ public class ApiKeyAuthenticationFilter extends OncePerRequestFilter {
             handlerExceptionResolver.resolveException(request, response, null, e);
         }
     }
-    private boolean isValidApiKey(ApiKey apiKey, String rawSecret) {
+    private ApiCacheEntry loadAndCache(String keyId) {
+        ApiKey apiKey = apiKeyRepository.findByKeyId(keyId).orElse(null);
+        if (apiKey == null) {
+            return null;
+        }
+        ApiCacheEntry cacheEntry = new ApiCacheEntry(apiKey.getKeyId(),
+                apiKey.getKeySecretHash(),
+                apiKey.getPreviousKeySecretHash(),
+                apiKey.getGracePeriodExpiresAt(),
+                apiKey.getMerchant().getId(),
+                apiKey.getEnvironment(),
+                apiKey.isEnabled()
+                );
+        apiKeyCache.put(keyId, cacheEntry);
+        return cacheEntry;
+    }
+    private boolean isValidApiKey(ApiCacheEntry apiKeyEntry, String rawSecret) {
         // Implement your logic to validate the API key and secret
         // For example, you can compare the provided secret with the stored secret hash
-        if(BCRYPT.matches(rawSecret, apiKey.getKeySecretHash())) {
+        if(BCRYPT.matches(rawSecret, apiKeyEntry.keySecretHash())) {
             return true;
         }
-        return  apiKey.getGracePeriodExpiresAt() != null
-                && apiKey.getPreviousKeySecretHash()!=null
-                && apiKey.getGracePeriodExpiresAt().isAfter(LocalDateTime.now())
-                && BCRYPT.matches(rawSecret, apiKey.getPreviousKeySecretHash());
+        return  apiKeyEntry.isInGracePeriod()
+                && apiKeyEntry.previousKeySecretHash()!=null
+                && BCRYPT.matches(rawSecret, apiKeyEntry.previousKeySecretHash());
     }
     private String[] extractApiKeyAndSecret(String header) {
         // Remove the "Basic " prefix

@@ -1,10 +1,14 @@
 spring:
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
   application:
     name: razorpay
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/razorpay}
     username: ${DB_USERNAME:postgres}
-    password: ${DB_PASSWORD:postgres}
+    password: ${DB_PASSWORD:Ra@250304}
     driver-class-name: org.postgresql.Driver
   jpa:
     hibernate:
@@ -33,3 +37,16 @@ payment:
         min-delay-seconds: 4
         max-delay-seconds: 10
         success-rate: 80
+jwt:
+    secret: ${JWT_SECRET:kj3i39i493i9fkemfcknvjnrjo4o3kofckmfon3ri3jijrii}
+    expiration: ${JWT_EXPIRATION:3600000} # 1 hour in milliseconds
+
+vault:
+  master-key: KRCbsDHIt4rXkpizMZpZ0dyMvfpFO6hKk3gk81MxMiA=
+
+app:
+  rate-limit:
+    method: fixed
+    use-case:
+      api-key:
+        requests-per-minute: 2

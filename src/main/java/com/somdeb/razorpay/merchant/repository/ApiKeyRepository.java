@@ -14,4 +14,6 @@ public interface ApiKeyRepository extends JpaRepository<ApiKey, UUID> {
     Optional<ApiKey> findByIdAndMerchant_Id(UUID apiKeyId, UUID merchantId);
 
     Optional<ApiKey> getApiKeyByKeyId(String keyId);
+
+    Optional<ApiKey> findByKeyId(String keyId);
 }
