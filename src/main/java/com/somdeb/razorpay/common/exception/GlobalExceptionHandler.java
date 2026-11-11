@@ -35,4 +35,8 @@ public class GlobalExceptionHandler {
                 .header("X-RateLimit-Reset", String.valueOf(Instant.now().getEpochSecond() + ex.getRetryAfterSeconds()))
                 .body(ErrorResponse.of("TOO_MANY_REQUESTS", ex.getMessage()));
     }
+    @ExceptionHandler(BusinessLogicViolationException.class)
+    public ResponseEntity<ErrorResponse> handleBusinessLogicViolationException(BusinessLogicViolationException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ErrorResponse.of(ex.getErrorCode(), ex.getMessage()));
+    }
 }

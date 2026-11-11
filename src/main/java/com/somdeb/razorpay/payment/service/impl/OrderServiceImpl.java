@@ -4,6 +4,7 @@ import com.somdeb.razorpay.common.enums.OrderStatus;
 import com.somdeb.razorpay.common.exception.BusinessLogicViolationException;
 import com.somdeb.razorpay.common.exception.DuplicateResourceException;
 import com.somdeb.razorpay.common.exception.ResourceNotFoundException;
+import com.somdeb.razorpay.merchant.service.CustomerService;
 import com.somdeb.razorpay.payment.dto.request.OrderRequest;
 import com.somdeb.razorpay.payment.dto.response.OrderResponse;
 import com.somdeb.razorpay.payment.dto.response.PaymentResponse;
@@ -33,6 +34,7 @@ public class OrderServiceImpl implements OrderService {
     private final PaymentRepository paymentRepository;
     private final OrderMapper orderMapper;
     private final PaymentMapper paymentMapper;
+    private final CustomerService customerService;
     @Value("${razorpay.order.default-order-expiry-time:30}")
     private long defaultOrderExpiryTime;
     @Override
@@ -42,10 +44,17 @@ public class OrderServiceImpl implements OrderService {
             throw new DuplicateResourceException("DUPLICATE_RECEIPT_ID", "Order with the same receipt ID already exists for this merchant");
 
         }
+        UUID customerId = null;
+        if(request.customerDetails()!=null)
+        {
+            customerId = customerService.findOrCreateCustomer(merchantId, request.customerDetails().name(), request.customerDetails().email(), request.customerDetails().phone());
+        }
         OrderRecord order = OrderRecord.builder()
                 .merchantId(merchantId)
                 .amount(request.amount())
                 .receipt(request.receipt())
+                .customerId(customerId)
+                .notes(request.notes())
                 .orderStatus(OrderStatus.CREATED)
                 .expiresAt(request.gracePeriod() != null ? request.gracePeriod() : LocalDateTime.now().plusMinutes(defaultOrderExpiryTime))
                 .build();
@@ -55,9 +64,10 @@ public class OrderServiceImpl implements OrderService {
                 .merchantId(order.getMerchantId())
                 .amount(order.getAmount())
                 .receipt(order.getReceipt())
+                .customerId(order.getCustomerId())
                 .notes(order.getNotes())
                 .status(OrderStatus.CREATED)
-                .createdAt(null)
+                .createdAt(order.getCreatedAt())
                 .expiresAt(order.getExpiresAt())
                 .build();
     }

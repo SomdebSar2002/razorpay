@@ -14,7 +14,7 @@ public class PaymentStateMachine {
 
     }
     private Map<Transition, PaymentStatus> transitions = Map.ofEntries(
-            Map.entry(new Transition(PaymentStatus.CREATED,PaymentEventType.AUTHORIZE_ATTEMPT),PaymentStatus.AUTHORIZED),
+            Map.entry(new Transition(PaymentStatus.CREATED,PaymentEventType.AUTHORIZE_ATTEMPT),PaymentStatus.AUTHORIZING),
             Map.entry(new Transition(PaymentStatus.AUTHORIZING,PaymentEventType.AUTHORIZE_SUCCESS),PaymentStatus.AUTHORIZED),
             Map.entry(new Transition(PaymentStatus.AUTHORIZING,PaymentEventType.AUTHORIZE_FAIL),PaymentStatus.FAILED),
             Map.entry(new Transition(PaymentStatus.AUTHORIZED, PaymentEventType.CAPTURE_REQUEST),PaymentStatus.CAPTURING),

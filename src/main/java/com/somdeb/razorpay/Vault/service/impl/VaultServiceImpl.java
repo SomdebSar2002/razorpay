@@ -58,20 +58,21 @@ public class VaultServiceImpl implements VaultService {
         cardTokenRepository.save(com.somdeb.razorpay.Vault.entity.CardToken.builder()
                 .token(token)
                 .vaultCard(vaultCard)
-                        .customer(tokenizeRequest.customerId())
-                        .merchant(merchant)
+                .customerId(tokenizeRequest.customerId())
+                .merchantId(merchant)
                 .build());
         return new TokenizeResponse(token, last4, cardBrand, tokenizeRequest.expiryMonth(),tokenizeRequest.expiryYear());
     }
 
     @Override
+    @Transactional
     public PaymentProcessorResponse charge(UUID paymentId, Money amount, String token, Map<String, Object> methodDetails) {
         CardToken cardToken = cardTokenRepository.findByTokenAndRevokedAtIsNull(token).orElseThrow(() -> new IllegalArgumentException("Invalid or revoked token: " + token));
         VaultCard vaultCard = cardToken.getVaultCard();
         byte[] panBytes = null;
         try{
             byte[] dek = dekEncryptor.decrypt(vaultCard.getEncryptedDek());
-            panBytes = VaultEncryptionConfig.panEncryptor(dek).decrypt(dek);
+            panBytes = VaultEncryptionConfig.panEncryptor(dek).decrypt(vaultCard.getEncryptedPan());
             String pan = new String(panBytes, StandardCharsets.UTF_8);
             PaymentProcessorRequest request = PaymentProcessorRequest.card(paymentId, PaymentMethod.CARD, amount, pan, methodDetails.get("expiry").toString(), methodDetails);
             PaymentProcessorResponse response = paymentProcessorRouter.charge(request);

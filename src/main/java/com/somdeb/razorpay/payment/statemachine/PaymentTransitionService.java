@@ -1,5 +1,6 @@
 package com.somdeb.razorpay.payment.statemachine;
 
+import com.somdeb.razorpay.common.enums.PaymentActor;
 import com.somdeb.razorpay.common.enums.PaymentEventType;
 import com.somdeb.razorpay.common.enums.PaymentStatus;
 import com.somdeb.razorpay.payment.entity.Payment;
@@ -11,6 +12,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
 
 @Service
 @Slf4j
@@ -26,6 +29,10 @@ public class PaymentTransitionService {
         log.info("Transitioned from {} to {} on event {}", currentStatus, newStatus, event);
         PaymentTransitionLog transitionLog = PaymentTransitionLog.builder()
                 .fromStatus(currentStatus)
+                .payment(payment)
+                .paymentActor(PaymentActor.SYSTEM)
+                .reason("Transitioned from " + currentStatus + " to " + newStatus + " on event " + event)
+                .occurredAt(LocalDateTime.now())
                 .toStatus(newStatus)
                 .event(event)
                 .build();

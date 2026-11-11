@@ -2,10 +2,7 @@ package com.somdeb.razorpay.Vault.entity;
 
 import com.somdeb.razorpay.common.entity.BaseEntity;
 import com.somdeb.razorpay.common.enums.CardBrand;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.Id;
+import jakarta.persistence.*;
 import lombok.*;
 
 import java.util.UUID;
@@ -27,6 +24,7 @@ public class VaultCard extends BaseEntity {
     @Column(nullable = false,length = 4)
     private String lastFour;
     @Column(nullable = false)
+    @Enumerated(EnumType.STRING)
     private CardBrand brand;
     @Column(nullable = false)
     private String bin;

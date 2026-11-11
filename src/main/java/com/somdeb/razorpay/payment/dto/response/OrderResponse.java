@@ -17,5 +17,9 @@ public record OrderResponse(UUID id,
                             Integer attempts,
                             Map<String,Object> notes,
                             LocalDateTime expiresAt,
-                            LocalDateTime createdAt) {
+                            LocalDateTime createdAt,
+                            UUID customerId
+
+) {
+
 }

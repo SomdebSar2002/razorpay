@@ -29,21 +29,30 @@ public class OrderRecord extends BaseEntity {
     //no FK due to crossing service boundary
     @Column(name="merchant_id",nullable = false)
     private UUID merchantId;
+
     @Embedded
     private Money amount;
+
     @Column(length = 1000)
     private String receipt;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false,length = 20)
     private OrderStatus orderStatus=OrderStatus.CREATED;
+
     @Column(nullable = false)
     @Builder.Default
     private Integer attempts=0;
+
     @Column(length=200)
     private String processorReference;
+
+    private UUID customerId;
+
     @JdbcTypeCode((SqlTypes.JSON))
     @Column(columnDefinition = "jsonb")
     private Map<String,Object> notes;
+
     @Column(name="expires_at",nullable = false)
     private LocalDateTime expiresAt;
 }

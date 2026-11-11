@@ -37,7 +37,7 @@ public class PaymentServiceImpl implements PaymentService {
     @Override
     @Transactional
     public PaymentResponse initiatePayment(UUID merchantId, InitiatePaymentRequest request) {
-        OrderRecord orderRecord = orderRepository.findByIdAndMerchantId(request.orderId(), merchantId)
+        OrderRecord orderRecord = orderRepository.findByIdAndMerchantIdForUpdate(request.orderId(), merchantId)
                 .orElseThrow(() -> new ResourceNotFoundException("Order", request.orderId()));
         if(orderRecord.getOrderStatus() == OrderStatus.CANCELLED || orderRecord.getOrderStatus() == OrderStatus.ATTEMPTED) {
             throw new BusinessLogicViolationException("ORDER_NOT_PAYABLE", "Order cannot accept payment in status " + orderRecord.getOrderStatus());
@@ -55,6 +55,7 @@ public class PaymentServiceImpl implements PaymentService {
                 .build();
         payment = paymentRepository.save(payment);
         PaymentRequest paymentRequest = new PaymentRequest(payment.getId(), request.orderId(), merchantId, orderRecord.getAmount(), request.methods(), request.methodDetails());
+        paymentTransitionService.transition(payment, PaymentEventType.AUTHORIZE_ATTEMPT);
         PaymentResult paymentResult = paymentGatewayRouter.initiate(paymentRequest);
         switch(paymentResult)
         {
@@ -62,12 +63,16 @@ public class PaymentServiceImpl implements PaymentService {
                 orderRecord.setProcessorReference(pending.processorReference());
             }
             case PaymentResult.Failure failure -> {
-
+                paymentTransitionService.transition(payment, PaymentEventType.AUTHORIZE_FAIL);
+                payment.setErrorCode(failure.errorCode());
+                payment.setErrorDescription(failure.errorDescription());
+                log.info("Payment initiation failed for paymentId: {} with errorCode: {} and errorDescription: {}", payment.getId(), failure.errorCode(), failure.errorDescription());
             }
             case PaymentResult.Success success -> {
-
+                log.info("Bank will approve {}", payment.getId());
             }
         }
+        paymentRepository.save(payment);
         orderRepository.save(orderRecord);
 
         return paymentMapper.toPaymentResponse(payment);
@@ -76,7 +81,7 @@ public class PaymentServiceImpl implements PaymentService {
     @Override
     @Transactional
     public PaymentResponse capture(UUID merchantId, String paymentId) {
-        Payment payment = paymentRepository.findByIdAndMerchantId(paymentId, merchantId).orElseThrow(() -> new ResourceNotFoundException("Payment", paymentId));
+        Payment payment = paymentRepository.findByIdAndMerchantIdForUpdate(paymentId, merchantId).orElseThrow(() -> new ResourceNotFoundException("Payment", paymentId));
         paymentTransitionService.transition(payment, PaymentEventType.AUTHORIZE_ATTEMPT);
         PaymentResult paymentResult = paymentGatewayRouter.capture(payment.getMethod(), paymentId);
 
@@ -99,7 +104,7 @@ public class PaymentServiceImpl implements PaymentService {
     @Override
     @Transactional
     public void resolveAuthorization(UUID paymentId, boolean approved, String bankRef, String errorCode, String errorDescription) {
-        Payment payment = paymentRepository.findById(paymentId).orElseThrow(() -> new ResourceNotFoundException("Payment", paymentId));
+        Payment payment = paymentRepository.findByIdForUpdate(paymentId).orElseThrow(() -> new ResourceNotFoundException("Payment", paymentId));
         if(payment.getStatus() != PaymentStatus.AUTHORIZING)
         {
             throw new BusinessLogicViolationException("PAYMENT_NOT_AUTHORIZING", "Payment is not in authorizing state");
