@@ -1,5 +1,6 @@
 package com.somdeb.razorpay.payment.service.impl;
 
+import com.somdeb.razorpay.common.enums.EventAggregateType;
 import com.somdeb.razorpay.common.enums.OrderStatus;
 import com.somdeb.razorpay.common.exception.BusinessLogicViolationException;
 import com.somdeb.razorpay.common.exception.DuplicateResourceException;
@@ -12,6 +13,7 @@ import com.somdeb.razorpay.payment.entity.OrderRecord;
 import com.somdeb.razorpay.payment.entity.Payment;
 import com.somdeb.razorpay.payment.mapper.OrderMapper;
 import com.somdeb.razorpay.payment.mapper.PaymentMapper;
+import com.somdeb.razorpay.payment.outbox.OutboxEventPublisher;
 import com.somdeb.razorpay.payment.repository.OrderRepository;
 import com.somdeb.razorpay.payment.repository.PaymentRepository;
 import com.somdeb.razorpay.payment.service.OrderService;
@@ -23,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -35,6 +38,7 @@ public class OrderServiceImpl implements OrderService {
     private final OrderMapper orderMapper;
     private final PaymentMapper paymentMapper;
     private final CustomerService customerService;
+    private final OutboxEventPublisher eventPublisher;
     @Value("${razorpay.order.default-order-expiry-time:30}")
     private long defaultOrderExpiryTime;
     @Override
@@ -59,6 +63,22 @@ public class OrderServiceImpl implements OrderService {
                 .expiresAt(request.gracePeriod() != null ? request.gracePeriod() : LocalDateTime.now().plusMinutes(defaultOrderExpiryTime))
                 .build();
         order = orderRepository.save(order);
+
+        eventPublisher.publishEvent(
+                EventAggregateType.ORDER,
+                order.getId(),
+                "ORDER_CREATED",
+                Map.of(
+                        "orderId", order.getId().toString(),
+                        "merchantId", order.getMerchantId().toString(),
+                        "amount", order.getAmount().toString(),
+                        "receipt", order.getReceipt(),
+                        "customerId", order.getCustomerId() != null ? order.getCustomerId().toString() : null,
+                        "notes", order.getNotes(),
+                        "status", order.getOrderStatus().name(),
+                        "expiresAt", order.getExpiresAt().toString()
+                )
+        );
         return OrderResponse.builder()
                 .id(order.getId())
                 .merchantId(order.getMerchantId())
@@ -88,6 +108,21 @@ public class OrderServiceImpl implements OrderService {
         }
         order.setOrderStatus(OrderStatus.CANCELLED);
         orderRepository.save(order);
+        eventPublisher.publishEvent(
+                EventAggregateType.ORDER,
+                order.getId(),
+                "ORDER_CANCELLED",
+                Map.of(
+                        "orderId", order.getId().toString(),
+                        "merchantId", order.getMerchantId().toString(),
+                        "amount", order.getAmount().toString(),
+                        "receipt", order.getReceipt(),
+                        "customerId", order.getCustomerId() != null ? order.getCustomerId().toString() : null,
+                        "notes", order.getNotes(),
+                        "status", order.getOrderStatus().name(),
+                        "expiresAt", order.getExpiresAt().toString()
+                )
+        );
         return orderMapper.toOrderResponse(order);
     }
 

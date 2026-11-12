@@ -1,5 +1,6 @@
 package com.somdeb.razorpay.payment.service.impl;
 
+import com.somdeb.razorpay.common.enums.EventAggregateType;
 import com.somdeb.razorpay.common.enums.OrderStatus;
 import com.somdeb.razorpay.common.enums.PaymentEventType;
 import com.somdeb.razorpay.common.enums.PaymentStatus;
@@ -13,6 +14,7 @@ import com.somdeb.razorpay.payment.gateway.PaymentGatewayRouter;
 import com.somdeb.razorpay.payment.gateway.dto.request.PaymentRequest;
 import com.somdeb.razorpay.payment.gateway.dto.response.PaymentResult;
 import com.somdeb.razorpay.payment.mapper.PaymentMapper;
+import com.somdeb.razorpay.payment.outbox.OutboxEventPublisher;
 import com.somdeb.razorpay.payment.repository.OrderRepository;
 import com.somdeb.razorpay.payment.repository.PaymentRepository;
 import com.somdeb.razorpay.payment.service.PaymentService;
@@ -23,6 +25,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -34,6 +37,7 @@ public class PaymentServiceImpl implements PaymentService {
     private final PaymentGatewayRouter paymentGatewayRouter;
     private final PaymentMapper paymentMapper;
     private final PaymentTransitionService paymentTransitionService;
+    private final OutboxEventPublisher eventPublisher;
     @Override
     @Transactional
     public PaymentResponse initiatePayment(UUID merchantId, InitiatePaymentRequest request) {
@@ -74,7 +78,20 @@ public class PaymentServiceImpl implements PaymentService {
         }
         paymentRepository.save(payment);
         orderRepository.save(orderRecord);
+        eventPublisher.publishEvent(
+                EventAggregateType.PAYMENT,
+                payment.getId(),
+                "PAYMENT_INITIATED",
+                Map.of(
+                        "paymentId", payment.getId().toString(),
+                        "orderId", orderRecord.getId().toString(),
+                        "merchantId", merchantId.toString(),
+                        "amount", payment.getAmount().toString(),
+                        "method", payment.getMethod().name(),
+                        "status", payment.getStatus().name()
+                )
 
+        );
         return paymentMapper.toPaymentResponse(payment);
     }
 
@@ -97,6 +114,19 @@ public class PaymentServiceImpl implements PaymentService {
             log.info("Payment capture failed for paymentId: {} with errorCode: {} and errorDescription: {}", paymentId, failure.errorCode(), failure.errorDescription());
         }
         paymentRepository.save(payment);
+        eventPublisher.publishEvent(
+                EventAggregateType.PAYMENT,
+                payment.getId(),
+                "PAYMENT_STATUS_UPDATED",
+                Map.of(
+                        "paymentId", payment.getId().toString(),
+                        "orderId", payment.getOrder().getId().toString(),
+                        "merchantId", merchantId.toString(),
+                        "amount", payment.getAmount().toString(),
+                        "method", payment.getMethod().name(),
+                        "status", payment.getStatus().name()
+                )
+        );
         return paymentMapper.toPaymentResponse(payment);
 
     }
@@ -140,6 +170,20 @@ public class PaymentServiceImpl implements PaymentService {
         }
         paymentRepository.save(payment);
         orderRepository.save(orderRecord);
+        eventPublisher.publishEvent(
+                EventAggregateType.PAYMENT,
+                payment.getId(),
+                "PAYMENT_STATUS_UPDATED",
+                Map.of(
+                        "paymentId", payment.getId().toString(),
+                        "orderId", orderRecord.getId().toString(),
+                        "merchantId", payment.getMerchantId().toString(),
+                        "amount", payment.getAmount().toString(),
+                        "method", payment.getMethod().name(),
+                        "status", payment.getStatus().name()
+                )
+        );
+
     }
 
 }

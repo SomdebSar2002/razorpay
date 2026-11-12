@@ -6,9 +6,9 @@ spring:
   application:
     name: razorpay
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/razorpay}
-    username: ${DB_USERNAME:postgres}
-    password: ${DB_PASSWORD:Ra@250304}
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/razorpay-db}
+    username: ${DB_USERNAME:somdeb}
+    password: ${DB_PASSWORD:pass}
     driver-class-name: org.postgresql.Driver
   jpa:
     hibernate:
@@ -17,6 +17,28 @@ spring:
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
+  kafka:
+    bootstrap-servers:
+      - ${KAFKA_BROKERS:localhost:29092}
+    producer:
+      acks: all
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        enable.idempotence:  true
+        retries: 3
+        max.in.flight.requests.per.connection: 5
+        spring.json.add.type.headers: false
+    consumer:
+        group-id: razorpay-mono
+        auto-offset-reset: earliest
+        enable-auto-commit: false
+        key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+        value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+        properties:
+            spring.json.trusted.packages: "com.somdeb.razorpay.*"
+            spring.json.use.type.headers: false
+            spring.json.value.default.type: java.util.LinkedHashMap
 razorpay:
   order:
     default-order-expiry-time: 30
@@ -50,3 +72,9 @@ app:
     use-case:
       api-key:
         requests-per-minute: 2
+  kafka:
+    topics:
+        payment: payments.events
+        order: orders.events
+        settlement: settlement.events
+        refund: refund.events
