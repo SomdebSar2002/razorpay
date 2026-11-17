@@ -4,36 +4,56 @@ import com.somdeb.razorpay.common.entity.BaseEntity;
 import com.somdeb.razorpay.common.enums.WebhookEventStatus;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDateTime;
+import java.util.Map;
 import java.util.UUID;
 
 @Entity
+@Table(name = "webhook_event")
+@Builder
 @Getter
 @Setter
-@NoArgsConstructor
 @AllArgsConstructor
-@Builder
+@RequiredArgsConstructor
 public class WebhookEvent extends BaseEntity {
     @Id
-    @GeneratedValue(strategy=jakarta.persistence.GenerationType.UUID)
+    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
-    @JoinColumn(name="merchant_id",nullable = false)
-    private UUID merchantId;
+
     @Column(nullable = false)
+    private UUID merchantId;
+
+    @Column(nullable = false, length = 100)
     private String eventType;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb")
+    private Map<String, Object> payload;
+
     @Column(nullable = false)
     private String targetUrl;
+
     @Column(nullable = false)
-    private String payload;
+    private String signature;
+
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(name = "status", nullable = false)
     private WebhookEventStatus status;
+
     @Column(nullable = false)
-    private int attempts=0;
-    private int lastResponseCode;
-    @Column(nullable = false)
-    private LocalDateTime nextAttemptAt;
-    private LocalDateTime lastAttemptedAt;
+    private Integer attempts = 0;
+
+    private LocalDateTime nextRetryAt=LocalDateTime.now().plusMinutes(1);
+
+    private LocalDateTime lastAttemptAt;
+
+    private Integer lastResponseCode;
+
+    @Column(length = 1000)
+    private String lastResponseBody;
+
     private LocalDateTime deliveredAt;
 }

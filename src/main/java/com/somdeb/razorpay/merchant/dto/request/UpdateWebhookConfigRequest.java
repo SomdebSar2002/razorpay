@@ -1,0 +1,15 @@
+package com.somdeb.razorpay.merchant.dto.request;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+
+public record UpdateWebhookConfigRequest(
+        @NotBlank(message = "Webhook URL must not be blank")
+        @Size(max = 2000, message = "Webhook URL must not exceed 2000 characters")
+        @Pattern(regexp = "^(https?)://.*$", message = "Webhook URL must be a valid URL starting with http or https")
+        String targetUrl,
+        @Size(max = 1000, message = "Event type must not exceed 1000 characters")
+        String eventType
+) {
+}
