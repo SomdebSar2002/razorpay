@@ -91,7 +91,8 @@ public class WebhookConfigServiceImpl implements WebhookConfigService, MerchantW
         return webhookConfigRepository.findByMerchant_IdAndEnabledTrue(merchantId).stream()
                 .filter(config -> config.isSubscribedToEvent(eventType))
                 .map(config -> {
-                    byte[] decryptedSecret = (byte[]) bytesEncryptor.decrypt(config.getWebhookSecret().getBytes(StandardCharsets.UTF_8));
+                    byte[] cryptedSecret = Base64.getDecoder().decode(config.getWebhookSecret());
+                    byte[] decryptedSecret = (byte[]) bytesEncryptor.decrypt(cryptedSecret);
                     return new WebhookTarget(
                             config.getId(),
                             config.getTargetUrl(),

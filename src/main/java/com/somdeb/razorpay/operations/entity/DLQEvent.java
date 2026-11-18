@@ -3,8 +3,11 @@ package com.somdeb.razorpay.operations.entity;
 import com.somdeb.razorpay.common.entity.BaseEntity;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDateTime;
+import java.util.Map;
 import java.util.UUID;
 
 @Entity
@@ -14,17 +17,25 @@ import java.util.UUID;
 @AllArgsConstructor
 @Builder
 public class DLQEvent extends BaseEntity {
+
     @Id
-    @GeneratedValue(strategy = jakarta.persistence.GenerationType.UUID)
+    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
-    @JoinColumn(name = "webhook_event_id", nullable = false)
-    @ManyToOne(fetch = FetchType.LAZY)
-    private WebhookEvent webhookEvent;
-    @Column(name="merchant_id",nullable = false)
+
+    @Column(nullable = false)
     private UUID merchantId;
-    private String finalErrorMessage;
-    @Column(nullable = false)
+
+    @OneToOne(fetch = FetchType.LAZY)
+    private WebhookEvent webhookEvent;
+
+    @Column(length = 1000)
+    private String finalError;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(nullable = false, columnDefinition = "jsonb")
+    private Map<String, Object> payload;
+
     private LocalDateTime movedAt;
-    @Column(nullable = false)
+
     private LocalDateTime replayedAt;
 }

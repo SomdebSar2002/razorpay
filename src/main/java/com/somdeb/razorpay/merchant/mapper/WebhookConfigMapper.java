@@ -9,7 +9,9 @@ import org.mapstruct.MappingConstants;
 @Mapper(componentModel = MappingConstants.ComponentModel.SPRING)
 public interface WebhookConfigMapper {
 
-
-    @Mapping(target = "webhookSecret", source = "rawSecret")
-    WebhookConfigResponse toResponse(MerchantWebhookConfig webhookConfig,String rawSecret);
+    @Mapping(target = "secret", source = "rawSecret")
+    @Mapping(target = "url", source = "webhookConfig.targetUrl")
+    @Mapping(target = "eventTypes", source = "webhookConfig.eventType")
+    @Mapping(target = "active", source = "webhookConfig.enabled")
+    WebhookConfigResponse toResponse(MerchantWebhookConfig webhookConfig, String rawSecret);
 }

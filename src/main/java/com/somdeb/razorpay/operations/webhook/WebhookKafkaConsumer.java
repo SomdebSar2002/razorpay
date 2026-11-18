@@ -9,9 +9,11 @@ import com.somdeb.razorpay.operations.repository.WebhookEventRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
+import org.springframework.dao.DataAccessException;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 import org.springframework.kafka.support.Acknowledgment;
+import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.ObjectMapper;
 
@@ -30,16 +32,16 @@ public class WebhookKafkaConsumer {
     private final MerchantWebhookApi merchantWebhookApi;
     private final WebhookEventRepository webhookEventRepository;
     private final WebhookRetryQueue webhookRetryQueue;
-    @KafkaListener(topics={
-            "{app.kafka.topics.payments:payments.events}",
-            "{app.kafka.topics.orders:orders.events}",
-            "{app.kafka.topics.refunds:refunds.events}",
-            "{app.kafka.topics.settlements:settlements.events}"
+    @KafkaListener(topics = {
+            "${app.kafka.topics.payment:payments.events}",
+            "${app.kafka.topics.order:orders.events}",
+            "${app.kafka.topics.refund:refund.events}",
+            "${app.kafka.topics.settlement:settlement.events}"
     })
     @Transactional
     public void onWebhookEvent(ConsumerRecord<String, Map<String,Object>> record, Acknowledgment ack) {
         Map<String, Object> event = record.value();
-        Map<String, Object> data = (Map<String, Object>) event.get("data");
+        Map<String, Object> data = (Map<String, Object>) event.get("payload");
         String eventType = (String) event.get("eventType");
         Object merchantIdRaw = data.get("merchantId");
         if(merchantIdRaw == null) {
@@ -74,10 +76,19 @@ public class WebhookKafkaConsumer {
 
                 webhookEventRepository.save(webhookEvent);
                 webhookRetryQueue.enqueue(webhookEvent.getId(), webhookEvent.getNextRetryAt());
-            } catch (Exception e) {
-                log.error("Failed to process webhook event at offset: {} for event: {}", record.offset(), eventType, e);
+                log.info("Enqueued webhook event for delivery: {} to target: {}", webhookEvent.getId(), target.targetUrl());
             }
+            catch(DataAccessException | CannotCreateTransactionException e) {
+                log.error("Failed to persist webhook event at offset: {} for event: {}", record.offset(), eventType, e);
+            }
+            catch(Exception logic)
+            {
+                log.error("Failed to process webhook event due to {} at offset: {} for event: {}", logic.getMessage(), record.offset(), eventType, logic);
+                ack.acknowledge();
+            }
+
+
         }
-        ack.acknowledge();
+
     }
 }
