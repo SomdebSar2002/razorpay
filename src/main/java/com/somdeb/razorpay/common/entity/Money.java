@@ -5,28 +5,32 @@ import lombok.*;
 
 @Embeddable
 @Getter
-@Setter
 @NoArgsConstructor
+@AllArgsConstructor
 @EqualsAndHashCode
 public class Money {
-    private Long amount;
+    private long amountUnits;
     private String currency;
-    public Money(Long amount, String currency) {
-        this.amount = amount;
-        this.currency = currency;
+
+    public static Money of(long amountUnits, String currency) {
+        return new Money(amountUnits, currency);
     }
-    public Money of(Long amount, String currency) {
-        return new Money(amount, currency);
+
+    public static Money inr(long amountUnits) {
+        return new Money(amountUnits, "INR");
     }
-    public Money inr(Long amount) {
-        return new Money(amount, "INR");
-    }
-    public Money add(Money a,Money b)
-    {
-        if(!a.getCurrency().equals(b.getCurrency()))
-        {
-            throw new IllegalArgumentException("Currency mismatch");
+
+    public Money add(Money other) {
+        if(!this.currency.equals(other.currency)) {
+            throw new IllegalArgumentException("Cannot add Money with different currencies");
         }
-        return new Money(a.getAmount()+b.getAmount(),a.getCurrency());
+        return new Money(this.amountUnits + other.amountUnits, this.currency);
+    }
+
+    public Money subtract(Money other) {
+        if(!this.currency.equals(other.currency)) {
+            throw new IllegalArgumentException("Cannot subtract Money with different currencies");
+        }
+        return new Money(this.amountUnits - other.amountUnits, this.currency);
     }
 }

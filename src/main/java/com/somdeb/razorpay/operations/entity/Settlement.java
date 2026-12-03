@@ -55,5 +55,6 @@ public class Settlement extends BaseEntity {
     @Column(nullable = false)
     private SettlementStatus status;
     private String bankReferenceNumber;
+    private String failueReason;
     private LocalDateTime processedAt;
 }

@@ -1,9 +1,10 @@
 package com.somdeb.razorpay.merchant.service.impl;
 
 import com.somdeb.razorpay.common.dto.WebhookTarget;
+import com.somdeb.razorpay.common.enums.MerchantStatus;
 import com.somdeb.razorpay.common.exception.ResourceNotFoundException;
 import com.somdeb.razorpay.common.util.RandomizerUtil;
-import com.somdeb.razorpay.merchant.api.MerchantWebhookApi;
+import com.somdeb.razorpay.merchant.api.MerchantLookupService;
 import com.somdeb.razorpay.merchant.dto.request.UpdateWebhookConfigRequest;
 import com.somdeb.razorpay.merchant.dto.response.WebhookConfigResponse;
 import com.somdeb.razorpay.merchant.entity.Merchant;
@@ -24,7 +25,7 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class WebhookConfigServiceImpl implements WebhookConfigService, MerchantWebhookApi {
+public class WebhookConfigServiceImpl implements WebhookConfigService {
 
     private final WebhookConfigRepository webhookConfigRepository;
     private final MerchantRepository merchantRepository;
@@ -86,19 +87,5 @@ public class WebhookConfigServiceImpl implements WebhookConfigService, MerchantW
             throw new ResourceNotFoundException("WebhookConfig", configId);
         }
         return webhookConfig;
-    }
-    public List<WebhookTarget> getActiveConfigsForEvent(UUID merchantId, String eventType){
-        return webhookConfigRepository.findByMerchant_IdAndEnabledTrue(merchantId).stream()
-                .filter(config -> config.isSubscribedToEvent(eventType))
-                .map(config -> {
-                    byte[] cryptedSecret = Base64.getDecoder().decode(config.getWebhookSecret());
-                    byte[] decryptedSecret = (byte[]) bytesEncryptor.decrypt(cryptedSecret);
-                    return new WebhookTarget(
-                            config.getId(),
-                            config.getTargetUrl(),
-                            new String(decryptedSecret, StandardCharsets.UTF_8)
-                    );
-                })
-                .toList();
     }
 }

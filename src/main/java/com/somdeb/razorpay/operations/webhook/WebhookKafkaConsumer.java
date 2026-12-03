@@ -3,7 +3,7 @@ package com.somdeb.razorpay.operations.webhook;
 import com.somdeb.razorpay.common.dto.WebhookTarget;
 import com.somdeb.razorpay.common.enums.WebhookEventStatus;
 import com.somdeb.razorpay.common.util.SignerUtil;
-import com.somdeb.razorpay.merchant.api.MerchantWebhookApi;
+import com.somdeb.razorpay.merchant.api.MerchantLookupService;
 import com.somdeb.razorpay.operations.entity.WebhookEvent;
 import com.somdeb.razorpay.operations.repository.WebhookEventRepository;
 import lombok.RequiredArgsConstructor;
@@ -17,7 +17,6 @@ import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.ObjectMapper;
 
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -29,7 +28,7 @@ public class WebhookKafkaConsumer {
 
     private final SignerUtil signerUtil;
     private final ObjectMapper objectMapper;
-    private final MerchantWebhookApi merchantWebhookApi;
+    private final MerchantLookupService merchantLookupService;
     private final WebhookEventRepository webhookEventRepository;
     private final WebhookRetryQueue webhookRetryQueue;
     @KafkaListener(topics = {
@@ -51,7 +50,7 @@ public class WebhookKafkaConsumer {
         }
         String merchantId = merchantIdRaw.toString();
         log.info("Received webhook event: {} for merchant: {}", eventType, merchantId);
-        List<WebhookTarget> webhookTargets = merchantWebhookApi.getActiveConfigsForEvent(UUID.fromString(merchantId), eventType);
+        List<WebhookTarget> webhookTargets = merchantLookupService.getActiveConfigsForEvent(UUID.fromString(merchantId), eventType);
         if(webhookTargets.isEmpty()) {
             log.info("No active webhook targets found for merchant: {} and event: {}", merchantId, eventType);
             ack.acknowledge();
